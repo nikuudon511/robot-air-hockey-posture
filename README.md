@@ -1,48 +1,56 @@
-# ロボットエアホッケー｜構えを変えると返球はどう変わるか
+# Robot air hockey · Does ready posture change the return?
 
-[![青とオレンジのロボットがパックを打ち合う6秒間のシミュレーション](media/rally.gif)](reproduction/video/SpaceR_Forward_40mm.mp4)
+[![SpaceR self-play in MuJoCo](media/rally.gif)](reproduction/video/SpaceR_Forward_40mm.mp4)
 
-[English](README.en.md) · [研究レポート（英語・14ページ）](reproduction/MANIP_Furumai.pdf) · [対戦動画](reproduction/video/SpaceR_Forward_40mm.mp4) · [実験の再現手順](reproduction/README.md)
+[日本語](README.ja.md) · *SpaceR self-play. The return rates below come from a separate single-arm experiment.*
 
-**肘を40 mm前に出すと、同じ300球に対する返球率が87.0%から92.3%に上がりました。** マレットを構える位置も、ロボットの制御方法も同じです。
+**Ryosei Furumai** · Centrale Nantes · Python / MuJoCo
 
-上の映像は、学習済みAI「SpaceR」同士の対戦です。左の青が肘を40 mm前に出した姿勢、右のオレンジが標準姿勢です。返球率は、同じ配球を繰り返せるように設計した下の単腕実験で測りました。
+My badminton coach taught me to keep my elbow forward while waiting for a drive. Can a robot benefit from a similar adjustment even when its mallet starts at exactly the same point?
 
-## きっかけはバドミントンの基礎打ち
+[Read the report](reproduction/MANIP_Furumai.pdf) · [Watch the matched serve](reproduction/video/Matched_Serve_34.mp4) · [Reproduction guide](reproduction/README.md) · [Browse results](reproduction/results)
 
-ドライブの練習で「肘を前に出して、体の前にラケットを振れる空間を作る」と教わりました。ロボットでも、打つ前の構えだけで動きやすさが変わるのでしょうか。
+![Same launch, two joint configurations. Only the second arm returns the puck.](media/serve34.gif)
 
-私はこの疑問から、逆運動学を使ってマレットの初期位置をそろえ、肘の前後位置を変える比較実験を設計しました。図のオレンジの点が肘です。
+*Serve 34 from set A. Both arms make contact. Playback slows around impact. This example was selected from serves that changed outcome.*
 
-![左から標準、40 mm、200 mm、360 mm前進した姿勢。先端位置を保つため手首の角度も変化する](media/postures.png)
+## What changed?
 
-## 同じ配球で、両方とも当たったのに結果が違う
+I fixed the initial mallet position and varied the starting joint configuration using inverse kinematics. The orange marker tracks the elbow. The wrist compensates as the elbow moves forward.
 
-![配球34の比較。左は標準姿勢で返球失敗、右は肘を40 mm前に出して返球成功](media/serve34.gif)
+![Side views at 0, 40, 200 and 360 mm of elbow displacement](media/postures.png)
 
-[配球34を動画で見る](reproduction/video/Matched_Serve_34.mp4) · 成否が分かれた例を選び、接触付近をスロー再生しています。
+The experiment used **600 distinct simulated serves**. Repeating each launch at 22 postures in A and 11 in B produced 9,900 trials. A return required the puck to cross the centre line within 1.6 seconds of launch after contact.
 
-標準姿勢では、前に振り出すときに第2関節が速度の上限に達しやすくなりました。この制御器は一つの関節でも上限を超えそうになると、全関節を同じ割合で減速します。そのため、**前に振る動作が、横方向の位置合わせまで遅らせます。**
-
-肘を40 mm前に出すと、振り出し時に第2関節が減速の原因となったケースは300球中289球から90球に減りました。逆に、標準姿勢で記録した減速を前進姿勢にも追加すると、返球数は277球から261球に戻りました。減速は前後と左右の両方に作用するため、横方向の修正だけで改善を説明できるかは未解明です。
-
-## 600通りの配球、延べ9,900試行
-
-PythonとMuJoCoで、セットAは22姿勢、別の配球を用いたセットBは11姿勢を比較しました。パックに触れた後、発射から1.6秒以内に相手側へセンターラインを越えれば返球成功としました。
-
-| 配球 | 標準姿勢 | 肘を40 mm前進 | 改善幅（95%信頼区間） |
+| Matched launches | Baseline | Elbow +40 mm | Gain in percentage points (95% CI) |
 |---|---:|---:|---:|
-| A・300球 | 261球（87.0%） | 277球（92.3%） | +5.33ポイント（1.38〜9.01） |
-| B・300球 | 261球（87.0%） | 283球（94.3%） | +7.33ポイント（2.89〜11.43） |
+| A · 300 | 261 (87.0%) | 277 (92.3%) | +5.33 [1.38, 9.01] |
+| B · 300 | 261 (87.0%) | 283 (94.3%) | +7.33 [2.89, 11.43] |
 
-さらに肘を前に出すと、今度は横移動で第1関節の速度が制約になりました。構えを選ぶ際は、打つ瞬間だけでなく、打点へ移動する間にどの関節が限界に近づくかも重要です。
+[Paired comparisons](reproduction/results/paired_statistics.csv) · [First contacts](reproduction/results/gained_contacts.csv) · [Posture sweep](reproduction/results/posture.csv)
 
-単腕実験ではパックの初期状態を制御器に与えています。結果はこのシミュレーションと制御則での返球性能に限られ、対戦勝率や実機での効果は未検証です。
+## Why did a forward swing affect sideways correction?
 
-## 実装と再現
+The controller scales **all joint commands** together when one joint exceeds its speed budget. At swing onset, joint 2 triggered scaling on 289 of 300 launches at baseline and 90 at +40 mm in set A. A less demanding posture left more time for lateral correction.
 
-- [姿勢の生成とシミュレーション](reproduction/sweep.py) · [統計解析](reproduction/analyse.py) · [結果一覧](reproduction/results)
-- [実行ガイド](reproduction/README.md)の `python quick_demo.py --physics` で配球34の両条件を再現できます。GPU・ROS・学習済み重みは不要です。
-- [使用モデルと出典](reproduction/reference.txt) · [本人の担当範囲とAIの利用](reproduction/README.md#division-of-work)
+Applying the baseline slowdown as an extra cap to the +40 mm arm brought the total back to **261 returns**. Two individual outcomes differed from baseline. The cap affected both forward timing and lateral motion, so the test cannot isolate either effect alone. Advancing the elbow far enough introduced a new bottleneck at joint 1.
 
-Ryosei Furumai · Centrale Nantes · MANIP（ロボットの運動学と制御）
+## Run one matched pair
+
+From the repository root with Python 3.12 on Linux, run these commands. The demo needs no GPU, ROS installation or learned weights.
+
+~~~bash
+cd reproduction
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python quick_demo.py --physics
+~~~
+
+Expect first contact at 306 ms (baseline, failed return) and 302 ms (+40 mm, successful return). See the [guide](reproduction/README.md) for a data-only check, full sweeps and report sources.
+
+## Scope and credits
+
+The single-arm controller knows the initial puck state. Results apply to this launch distribution and control law. They do not establish an increase in match wins or a benefit for human athletes. The [SpaceR self-play video](reproduction/video/SpaceR_Forward_40mm.mp4) illustrates a separate experiment using a pretrained policy.
+
+This project builds on the [Air Hockey Challenge simulator](https://github.com/AirHockeyChallenge/air_hockey_challenge) and [SpaceR](https://github.com/AndrejOrsula/drl_air_hockey). See [source revisions](reproduction/reference.txt), the [model](reproduction/LICENSE-model.txt), [SpaceR](reproduction/LICENSE-SpaceR.txt) and [Dreamer](reproduction/LICENSE-Dreamer.txt) notices, and the [division of work and AI assistance](reproduction/README.md#division-of-work).
