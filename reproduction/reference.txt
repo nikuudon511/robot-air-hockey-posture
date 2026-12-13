@@ -1,0 +1,14 @@
+SpaceR 2023 / single-strategy tournament_balanced.ckpt, no retraining
+https://github.com/AndrejOrsula/drl_air_hockey/tree/385abe0369fb76b71915ea8c6ba4981d0952dd7d
+https://arxiv.org/abs/2406.00518
+https://drive.google.com/drive/folders/1bfj0VCm7wbGKBh5i_-Oso3XCcJbNZ_8E
+File ID 1r5KpS0BiOLOD4vwlWjU1IVz74qHH6hLA
+SHA256 of tournament_balanced.ckpt
+9c96c252cddd57b61a615910e84bf3435a035eaa9e7a7ab9c2e2e09798a37201
+SHA256 of extracted inference tensors (policy.npz)
+c13ddc108a7e211f281b02ac363f84737970d8d3fdbaba2040e0afce7c2ed6de
+SpaceR code and port attribution in LICENSE-SpaceR.txt.
+DreamerV3 code used by the 2023 agent
+https://github.com/AndrejOrsula/dreamerv3/tree/d4f47fcb18f52777314f2735389cd1f449513c9a
+Reference neural modules in dv/dreamerv3. See LICENSE-Dreamer.txt.
+Model assets adapted from https://github.com/AirHockeyChallenge/air_hockey_challenge (3472908). See LICENSE-model.txt.

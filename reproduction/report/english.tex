@@ -1,0 +1,260 @@
+\input{setup}
+\secx{2\quad Robot air hockey as a problem in manipulator control}
+\subx{2.1\quad From the MANIP practical to the Robot Air Hockey Challenge}
+
+In Exercise~5 [1] the largest sampled deviation of the KR16 from its path was 2.00\,mm. Equation~(14) measures distance to a path, so a tool that arrives late can still obtain a perfect score. At 3\,m/s a puck moves 12\,mm in just 4\,ms. That delay can turn a central hit into a glancing one, even when the mallet follows the intended path.
+
+The 2023 Robot Air Hockey Challenge tested individual skills in qualification and complete games in simulation. Physical constraint violations incurred penalties. Each team had to consider which strokes its arm could execute in time.
+
+\par\smallskip\begin{minipage}{\linewidth}
+\begin{minipage}[c]{.641\linewidth}\includegraphics[width=\linewidth]{fig/match0.png}\end{minipage}\hfill
+\begin{minipage}[c]{.347\linewidth}
+\includegraphics[trim=741bp 248bp 741bp 442bp,clip,width=\linewidth]{fig/match1200.png}\par\vspace{2pt}
+\includegraphics[trim=741bp 248bp 741bp 442bp,clip,width=\linewidth]{fig/match.png}
+\end{minipage}
+\captionof{figure}{SpaceR self-play in MuJoCo [6, 7]. The left arm starts at $+40$\,mm. The close-ups show the red puck crossing the centre line between 1.20\,s (top) and 1.68\,s (bottom).}
+\end{minipage}\par\smallskip
+
+\subx{2.2\quad How tournament agents turned decisions into motion}
+
+According to Liu et al.\ [9], the top two teams used different approaches to motion control.
+
+\textbf{SpaceR} learned to choose a target point on the table through self-play with DreamerV3. Its controller converted the Cartesian displacement to joint displacements with a Jacobian pseudoinverse. It then limited the displacements according to the available joint speeds and interpolated between commands. This is a practical use of Eq.~(9). A reachable target can still be too far away for a single control interval.
+
+\textbf{AiRLIHockey} planned a desired contact and repeatedly solved for a feasible approach to it. Its model predictive controller evaluated candidate mallet trajectories, applied the first command and replanned as observations arrived. For some puck positions it favoured a shot off the wall. The arm could swing faster in that direction without exceeding its joint limits.
+
+AiRLIHockey won all 11 matches. SpaceR came second with seven wins and four losses. The teams differed in tactics as well as control, so the standings alone cannot identify the contribution of either controller.
+
+\subx{2.3\quad Why isolate a single return?}
+
+I first ran the same trained SpaceR policy on both sides. Only eight of 168 short episodes in the forward displacement study ended in a goal. Moreover, the policy observes joint angles. A different posture can therefore change its very first target. Once the puck takes a different path, both players respond to a different game.
+
+I switched to a single arm with a known puck state and a deterministic controller. Replaying a launch then held the task fixed while I varied the starting configuration. No learned policy selected targets in the single-arm experiment.
+
+\newpage
+\subx{2.4\quad How the joint configuration limits a shot}
+
+Liu et al.\ [4] studied a problem familiar from Exercise 3. Several joint configurations can put the mallet at the required hitting point, yet they allow different velocities there. Let $\boldsymbol p_h$ be the desired hitting point, $\boldsymbol d$ a unit vector along the shot and $J_p$ the translational Jacobian. In the notation of Section~1, their configuration search [4, Eq.~4] can be written as
+\begin{equation}
+ \max_{\boldsymbol q}\ \|\boldsymbol d^\mathsf T J_p(\boldsymbol q)\|_2^2
+ \qquad \text{subject to}\quad \boldsymbol p(\boldsymbol q)=\boldsymbol p_h .
+\end{equation}
+By Eq.~(6), the square root of this objective is the greatest velocity component along $\boldsymbol d$ obtainable with $\|\dot{\boldsymbol q}\|_2\leq 1$ in rad/s. It measures the ability to move in a useful direction [8]. The actual motors have individual speed limits, so the authors next checked how fast the arm could move along the prescribed line while respecting each limit.
+
+Their example in Fig.~5a of [4] shows why that second step matters. Following the planned path by inverse kinematics alone demanded too much speed from joint~2. By using the redundant degrees of freedom, the planner redistributed the motion among the other joints. The authors tested three shot types at 180 puck positions each. With the configuration search and an anchored quadratic programme, they found a feasible trajectory at every tested position, allowing retries at reduced speed. This result measures planning feasibility. Scoring also depends on what happens at contact.
+
+\subx{2.5\quad What happens when the robot is asked to hit faster?}
+
+Jankowski et al.\ [5] combined a learned contact planner with a model predictive controller. The planner selected the intended strike, while the controller generated a motion subject to the robot's constraints. The authors changed the priority given to speed and accuracy and tested each policy on a physical robot. The results reveal a trade-off that a single speed measurement would miss.
+
+\begin{tbl}{Physical shooting tests, 100 shots per policy. Speed and wall rebounds are means for shots that scored. Selected results from Jankowski et al.\ [5, Table~II].}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Shot objective & Goals per 100 & Speed at goal (m/s) & Wall rebounds\\\midrule
+Accuracy first &78&1.72&0.00\\
+Balanced &60&2.02&0.37\\
+Speed first &31&2.37&0.90\\\bottomrule
+\end{tabular*}
+\end{tbl}
+
+The faster policy used more bank shots. A lateral swing exploited the arm's kinematics, but each wall reflection introduced another source of uncertainty. In the same experiment a conventional planning baseline scored 49 times and a reinforcement learning baseline scored 13 times [5]. The performance of the combined system depended strongly on its objective. The two papers suggest complementary measures for a control experiment. Liu et al.\ measured whether the joints could execute a stroke, while Jankowski et al.\ measured its outcome. Recording both on each trial makes it possible to connect a joint constraint to the success of the task.
+
+\subx{2.6\quad A question about the ready posture}
+
+These studies examine the configuration or velocity at impact. A cue from badminton suggested a question about the start of the stroke. I was taught to wait with my elbow slightly forward. A redundant arm lets me vary that posture while the mallet stays in place. \textbf{Can an initial posture that leaves more speed available at one joint help the robot send more pucks across the centre line?} If so, how far can the elbow advance before another joint limits the motion?
+
+\newpage
+\secx{3\quad A controlled change of the ready posture}
+\subx{3.1\quad Holding the tool fixed by inverse geometry}
+
+The model [6] has seven arm joints and two actuated tool axes. A $-30^\circ$ swivel about the shoulder--wrist line moved the elbow 34\,mm forward but 163\,mm sideways. To avoid favouring one side, I fixed its lateral coordinate and varied its forward displacement instead.
+
+\pic[.94]{fig/postures.pdf}{The circle marks the elbow, the square the shoulder and the triangle the wrist. The dimension lines start at the baseline elbow coordinate. The dashed guides mark the fixed mallet centre. All four views use the same camera and scale.}
+
+Let $x$ point towards the opponent, $y$ across the table and $z$ upwards. For shoulder $S$ and elbow $E$, direct geometry gives $x_E-x_S=0.420\sin q_2$ in metres. Advancing the elbow by 40\,mm changes $q_2$ from $-11.23^\circ$ to $\arcsin[(-0.08182+0.040)/0.420]=-5.71^\circ$ and raises it by 6.0\,mm.
+
+As in Exercise 3, I solved for $q_2,q_4,q_6,q_8$ to set $x_E$, the tool coordinates $x_T,z_T$ and the tilt, leaving the other joints fixed. At \F{} the solution was $(-5.71,-97.85,61.85,26.01)^\circ$. Forward substitution of the unrounded angles recovered $\boldsymbol p_T=(-0.860,0,0.0645)^\mathsf T\unit{m}$ to within $10^{-8}\unit{m}$ at all 22 starts. By Eq.~(2) the fixed tool offset placed the mallet centre 50.5\,mm below $T$. Only the starting posture was prescribed. The elbow was free to move during play.
+
+\subx{3.2\quad Predicting which joint will limit the approach}
+
+Even with $T$ fixed, a change in posture moves some joint axes. Equation~(7) then gives different lever arms $\boldsymbol p_T-\boldsymbol o_i$ and different columns of the Jacobian. For a level mallet, let $N$ span the null space of the rows $C$ for $v_z,\omega_x,\omega_y$ with orthonormal columns. The velocity ellipse [8] gives the speed along a unit direction $\boldsymbol d$ for $\|\dot{\boldsymbol q}\|_2\leq1$,
+\begin{equation}
+ B=J_{xy}N,\qquad
+ \rho(\boldsymbol d)=\bigl[\boldsymbol d^\mathsf T(BB^\mathsf T)^{-1}\boldsymbol d\bigr]^{-1/2}.
+\end{equation}
+Equation~(16) requires motion parallel to $\boldsymbol d$, a stricter condition than maximising its projection in Eq.~(15). At \F{}, the forward radius grew from 0.419 to 0.454\,m/s (8.4\%). The lateral radius grew by only 1.7\%.
+
+To test individual limits, I used the five task rows $A=[J_{xy}^{\mathsf T}\ C^{\mathsf T}]^{\mathsf T}$ with a damped version of Eq.~(9) [2, 3]. The raw command $\boldsymbol r$ includes a weak bias towards the initial posture $\boldsymbol q_0$.
+\begin{equation}
+ \boldsymbol r=\boldsymbol b+A^\mathsf T(AA^\mathsf T+10^{-3}I_5)^{-1}
+ (\boldsymbol v_c-A\boldsymbol b),\qquad \boldsymbol b=1.5(\boldsymbol q_0-\boldsymbol q).
+\end{equation}
+Here $\boldsymbol v_c=(v_x,v_y,v_z,\omega_x,\omega_y)^\mathsf T$. At all 22 starts, $A$ has rank five. Its four-dimensional null space allows different rates to give the same tool velocity. Equation~(17) selects one solution by balancing tracking error against the size of $\boldsymbol r-\boldsymbol b$. Initially $\boldsymbol b=0$, so the damped inverse $G=A^\mathsf T(AA^\mathsf T+10^{-3}I_5)^{-1}$ gives $\boldsymbol r=G\boldsymbol v_c$. Each row of $G$ gives the demand on one joint.
+
+\newpage
+\secx{4\quad Initial posture, joint limits and return performance}
+\subx{4.1\quad Why can a forward stroke slow a sideways correction?}
+
+Suppose the mallet must move sideways at 1\,m/s. What changes if the robot also starts to swing forward at 1\,m/s? In the first two poses of Fig.~4, joint~2 contributes almost nothing to lateral velocity. Its axis and the starting tool position are the same in both poses. The elbow and wrist, however, have moved. For example, the height constraint from the third row of $A$ becomes
+\begin{equation}
+ \begin{aligned}
+ \text{Baseline}\quad v_z&=-0.650\,r_2+0.732\,r_4-0.333\,r_6 \simeq 0,\\
+ \text{Elbow }{+}40\unit{mm}\quad v_z&=-0.650\,r_2+0.692\,r_4-0.292\,r_6 \simeq 0 .
+ \end{aligned}
+\end{equation}
+The controller solves for height, tilt and planar velocity together. The changed contributions of joints 4 and 6 alter the rate required from joint~2. For a planar request, the second row of $G$ gives $r_2\simeq1.492\,v_x$ at baseline and $r_2\simeq1.308\,v_x$ at \F{}. The coefficient of $v_y$ is effectively zero at both starts.
+
+\textbf{One scale factor for nine joints.} As in the synchronised move of Exercise~4, the most restrictive joint sets the pace of the arm. Every 4\,ms, the controller compares each requested rate with 97\% of its nominal limit $L_i$. If any rate exceeds this threshold, it reduces all nine rates by the same factor,
+\begin{equation}
+ s=\frac{1}{\max\!\left(1,\max_i |r_i|/(0.97L_i)\right)},\qquad
+ \dot{\boldsymbol q}_{\rm cmd}=s\boldsymbol r,\qquad
+ \boxed{A(s\boldsymbol r)=s(A\boldsymbol r)} .
+\end{equation}
+The last equality explains the lateral effect. At a given pose, the Jacobian maps joint rates linearly to tool velocity. Scaling all rates preserves the computed direction. In particular, the sideways speed becomes $v_{y,\rm after}=s\,v_{y,\rm before}$, whichever joint set the limit. Reducing only joint~2 would upset the balance in Eq.~(18) and could move the mallet vertically. A controller that redistributes motion among joints could behave differently.
+
+\begin{tbl}{Three calculations at the starting pose. The requested lateral speed is 1\,m/s in every row. The last two columns give lateral velocity computed from the joint commands, before and after Eq.~(19).}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Posture & $v_x$ (m/s) & $r_2$ (rad/s)& $s$ & Before (m/s)& After (m/s)\\\midrule
+Baseline &0&0.000&1.000&0.999&0.999\\
+Baseline &1&1.492&0.962&0.999&\textbf{0.961}\\
+Elbow \F{} &1&1.308&1.000&0.999&\textbf{0.999}\\\bottomrule
+\end{tabular*}
+\end{tbl}
+
+At baseline, adding the forward request pushes joint~2 over $0.97\times1.48=1.4356$\,rad/s. Hence $s=1.4356/1.4921=0.962$. Consider joint~1, which contributes to lateral motion. Its own request of 0.648\,rad/s lies well below its threshold, yet the controller reduces it to 0.623\,rad/s along with the other joints. The lateral speed falls by 3.8\% even though the lateral request never changed.
+
+At \F{}, joint~2 requires only 1.308\,rad/s. All nine rates now fit, so the sideways correction proceeds at the same speed as it would without the swing. Damping explains the small difference between 1 and 0.999\,m/s.
+
+\textbf{Consequence for feedback.} Let $e_y=y_T-y_*$ be the error relative to a fixed target $y_*$. With $v_y=-25e_y$, ideal joint tracking and negligible damping and planar speed limiting, the feedback law of Exercise~6 gives
+\begin{equation}
+ \dot e_y\simeq-25s(t)e_y,\qquad
+ e_y(t)\simeq e_y(0)\exp\!\left[-25\int_0^t s(\xi)\,d\xi\right].
+\end{equation}
+At $s=1$ the time constant is 40\,ms. The integral measures effective correction time. I predicted less lateral error at \F{}, especially on wide serves.
+
+\newpage
+\subx{4.2\quad Testing the prediction on matched serves}
+
+\textbf{Outcome.} A return counted when the mallet touched the puck and the puck then crossed the centre line into the opponent's half within 1.6\,s of launch, before reaching $x=-0.94$\,m. Wall rebounds and further hits were allowed. I divided returns by \emph{all serves}. A hit that fell short was a failed return. Only a serve without contact was a miss. Scoring a goal was unnecessary.
+
+\textbf{Selecting the comparison.} I screened 11 offsets on 108 mirrored serves per posture. With no added delay, the baseline and $+20$\,mm each returned 30 of the 36 fastest serves (3\,m/s). The first improvement was 34 of 36 at \F{}. I selected this contrast for two fresh sets of 300 serves, A and B. Each set used identical launches at every posture. Neither included pilot trials.
+
+\textbf{When to swing.} I sampled $u$ from 2.7 to 3.3\,m/s in A and B. From $x=0.12$\,m with $\dot x(0)=-u$, the model $\ddot x=-0.5\dot x$ predicts arrival at $x=-0.66$\,m at $t_*=-2\ln(1-0.39/u)$ seconds, with $u$ in m/s. The arm tracked the predicted lateral coordinate $y_*$. At $t_*-120$\,ms it began to swing forward at up to 1\,m/s. The planar speed cap was 1.72\,m/s.
+
+\pic[.88]{fig/limits.pdf}{Set A. Each 4\,ms interval contains one update per serve. At swing onset joint~2 triggered common scaling on 289 serves at baseline and 90 at \F{}. Time zero is a prediction. Actual contact could occur later.}
+
+Over the swing, mean effective correction time $\int s\,dt$ rose from 108.6 to 115.7\,ms. Mean absolute lateral separation at first contact fell from 10.52 to 7.95\,mm. Both postures touched all 300 pucks in A. All 16 additional returns came from wide serves ($|y_*|=293$--411\,mm).
+
+\begin{tbl}{Paired outcomes. Each two-by-two block contains 300 serves. Rows give the baseline outcome and columns the outcome at \F{}. A failure includes both misses and unsuccessful hits.}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{A \quad Original serves}&\multicolumn{2}{c}{B \quad New serves}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Baseline & Returned & Failed & Returned & Failed\\\midrule
+Returned &261&0&261&0\\
+Failed &16&23&22&17\\\bottomrule
+\end{tabular*}
+\end{tbl}
+
+In A, the return rate rose from 87.0\% to 92.3\%, a gain of 5.33 percentage points (95\% interval 1.38 to 9.01). Failures fell from 39 to 23, a relative reduction of 41\%. In B, 261 returns became 283 (87.0\% to 94.3\%), a gain of 7.33 points (2.89 to 11.43). Each posture missed two serves in B.
+
+The exact two-sided McNemar test uses only pairs that changed outcome. Under equal return probabilities, either direction is equally likely. All 16 changes in A and all 22 in B favoured \F{} ($p=3.05\times10^{-5}$ and $4.77\times10^{-7}$, respectively). The intervals describe variation across serves drawn from this simulator's launch distribution. Page~14 gives the calculation.
+
+\newpage
+\subx{4.3\quad A controlled intervention on the speed limit}
+
+If the extra correction time explained the gain, restoring the baseline slowdown should remove it. I recorded the scale factor $s_0(t)$ on each baseline serve in A and replayed that launch at \F{}. The controller still computed its own command and factor $s_{40}$ from its current state. Until either run reached first contact, I imposed the additional cap
+\begin{equation}
+s_{\rm test}(t)=\min\{s_{40}(t),s_0(t)\}.
+\end{equation}
+The minimum preserved the new posture's own limits. It could only slow the arm further.
+
+\begin{tbl}{Set A. Error is the mean absolute lateral tracking error at $t_*$. Gap is the mean absolute lateral distance between the two centres at first contact. All 300 serves in each row made contact.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Condition & Error (mm) & Gap (mm) & Hit, no return & Returns\\\midrule
+Baseline &3.35&10.52&39&261\\
+Elbow \F{} &2.25&7.95&23&277\\
+Elbow \F{} with Eq.~(21) &3.37&10.55&39&261\\\bottomrule
+\end{tabular*}
+\end{tbl}
+
+The gain disappeared in aggregate. The two sets of 261 returns differed on two serves. Of the 16 gains, only serve 128 survived the intervention, while serve 200 changed from success to failure. Restoring the slowdown also brought both errors close to baseline. This supports a role for common scaling. It changed forward motion and lateral correction together, so it cannot isolate either component.
+
+\subx{4.4\quad Why a few millimetres can change the return}
+
+\begin{minipage}[c]{.425\linewidth}
+\includegraphics[width=\linewidth]{fig/contact.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{.54\linewidth}
+In a top view the contact normal of two ideal discs joins their centres. With lateral separation $\Delta y$ and radii $R_m$ and $R_p$, its angle $\theta$ to the forward axis satisfies $\sin\theta=\Delta y/(R_m+R_p)$ at first touch. For a normal impulse $I_n$, the forward component is $I_x=I_n\cos\theta$. The sketch holds $I_n$ fixed.
+\end{minipage}
+
+An oblique hit directs less of that impulse forwards. Its magnitude can also change with the relative approach speed along the normal. I examined the 16 serves that failed at baseline and succeeded at \F{}. The table uses the simulator's contact normal and velocities just before and at the end of the first continuous contact.
+
+\begin{tbl}{Means for the 16 changed outcomes in A. Positive $x$ points towards the opponent. Velocities refer to the first continuous contact, which may be followed by further hits.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Quantity & Baseline & Elbow \F{}\\\midrule
+Forward separation / absolute lateral gap (mm) &71.15 / 31.84&74.22 / 23.54\\
+Absolute normal angle & $24.16^\circ$ & $17.66^\circ$\\
+Mallet velocity $v_x$ / absolute $v_y$ before contact (m/s)&0.881 / 0.212&0.964 / 0.171\\
+Puck velocity $v_x$ before / after first contact (m/s)&$-2.652$ / $-0.234$&$-2.658$ / $+0.442$\\
+First contact time minus $t_*$ (ms)&18.30&13.98\\\bottomrule
+\end{tabular*}
+\end{tbl}
+
+In all 16 pairs, the mallet arrived earlier, struck more centrally and moved faster forwards. On serve 34 the gap fell from 30.59 to 22.88\,mm (see the paired replay). In two successful trials the puck still travelled backwards after the first contact. Later contacts mattered. Because I selected these pairs by their outcomes, they cannot estimate a typical effect. Across all 300 pairs, the lateral gap fell in 286 and outgoing $v_x$ rose in 267. Speed, timing and alignment changed together, so the effect of geometry alone remains unknown.
+
+\newpage
+\subx{4.5\quad How far forward can the elbow move?}
+
+I extended the comparison to 22 initial postures in A, moving in 20\,mm steps from 0 to 380\,mm, then to 390 and 396\,mm. I checked 11 offsets on B. Each point in Fig.~6 uses the same 300 launches within its set. The lines trace the response of one controller across postures.
+
+\pic[.98]{fig/sweep.pdf}{Return rate into the opponent's half (top) and mean time for which each joint triggered scaling up to first contact in A (bottom). Crosses mark the 11 postures tested on B. The shading separates groups of sampled postures. Its edges are not fitted thresholds.}
+
+The arm touched every puck in A at every offset. At 200--280\,mm it returned 296 of 300, one more than at 160\,mm. In B, 160 and 200\,mm both gave 295 returns. At 396\,mm the counts fell to 290 and 289. Every failure at these large offsets followed contact.
+
+\textbf{Why joint~1 takes over.} Before the swing, wide serves demand a large sideways correction. For pure lateral motion at the start, $r_1=G_{1y}v_y$. Joint~1 keeps the same 0.650\,m lever arm. For $v_y=1$\,m/s, the combined contribution $J_{y,3}r_3+J_{y,5}r_5$ falls from 0.569 to 0.447\,m/s between 200 and 360\,mm. Joint~1 supplies the difference, raising its contribution from 0.430 to 0.551\,m/s.
+
+At the 1.72\,m/s planar cap this redistribution pushes joint~1 over its command threshold.
+\begin{equation}
+ \begin{aligned}
+ +340\unit{mm}\qquad |r_1|&=0.817\times1.72\simeq1.405<1.4356\unit{rad/s},\\
+ +360\unit{mm}\qquad |r_1|&=0.848\times1.72\simeq1.459>1.4356\unit{rad/s}.
+ \end{aligned}
+\end{equation}
+At 360\,mm, joint~1 limited exactly the 261 serves in A that requested full lateral speed at launch. All scaling occurred before the 120\,ms swing. At 396\,mm the mean lateral error 30\,ms before $t_*$ reached 5.64\,mm, up from 3.49\,mm at 200\,mm. Joint~6 also started at $119.94^\circ$. On this inverse branch it reaches its $120^\circ$ angle limit at about 396.3\,mm.
+
+\textbf{Checking the limits.} I replayed all 9,900 trials and compared the commanded and simulated joint rates. The largest fractions of nominal speed were 97.0\% and 96.85\%, respectively. No joint exceeded its angle limit. The torque limiter acted in 9,184 trials for a mean of 5.44\,ms across all trials. Applied actuator torque stayed within 99\% of each model limit. At baseline and \F{} it acted for 3.20 and 4.04\,ms on average in A. Even in the unshaded region of Fig.~6 the torque limiter could affect tracking.
+
+\newpage
+\secx{5\quad Discussion}
+\subx{5.1\quad What the laboratory models explain together}
+
+Exercise~5 assigns zero path error to a tool still waiting at the start of the line. In air hockey the puck sets a deadline. This makes the error at contact and the subsequent return more informative than distance to the path alone.
+
+Inverse geometry (Exercise~3) let me hold the mallet fixed while changing the internal joint configuration. The Jacobian (Exercise~2) then described what each joint could contribute at that configuration. Redundancy left several possible rate vectors for a given motion. The damped pseudoinverse chose one of them. At \F{} it required less speed from joint~2 for the same forward request, even though the lateral radius of the velocity ellipse changed very little.
+
+The synchronisation principle from Exercise~4 explains why this helped a sideways movement. A shared factor was simple to compute and kept the direction of the tool command while respecting all nine rate limits. Whenever joint~2 set the pace, it also reduced the rates of joints that still had room to move. Cartesian feedback (Exercise~6) then needed more time to reduce the same lateral error. The intervention in Section~4.3 linked this prediction to the return count. The torque limiter still acted in both postures, so rate scaling alone need not explain the entire difference.
+
+\subx{5.2\quad Choosing a posture and a controller}
+
+Selecting the best of 22 postures risks overstating its performance. I treat the sweep as exploratory. The broad plateau suggests several useful postures, without establishing equivalence or a unique optimum.
+
+For a first hardware test I would compare 160 and 200\,mm. In A, moving from 160 to 200\,mm eliminated the remaining 2.41\,ms of mean rate scaling, while mean absolute joint~2 torque at first contact rose from 44.0 to 47.9\,N\,m. At 396\,mm it reached 64.2\,N\,m. A single torque sample cannot measure energy use. Holding effort, recovery between strokes and sensitivity to errors in the puck estimate would help choose between the two moderate postures.
+
+A different controller might change that choice. Constrained inverse kinematics could use a quadratic programme to minimise tracking error subject to individual rate bounds. Null-space optimisation could move demand to other joints where feasible. A task-priority controller could preserve mallet height and lateral alignment at the expense of forward speed. These alternatives remain untested.
+
+\subx{5.3\quad Implication for learned policies}
+
+Even if SpaceR chose the same target from two poses, the time required to reach it could differ. A useful interface to the policy could include predicted travel time under joint limits. Testing that idea would require closed-loop matches. The single-arm experiment used known launches and a deterministic controller, so it establishes no advantage in win rate.
+
+\secx{6\quad Conclusion}
+
+Could a different ready posture help the arm follow a path in time? I tested the badminton cue of holding the elbow slightly forward. With the mallet fixed at the start, advancing the elbow 40\,mm increased returns from 261 to 277 and from 261 to 283 on two sets of 300 serves. Restoring the baseline slowdown removed the net gain in the first set. Advancing farther shifted the limiting joint from joint~2 in the swing to joint~1 in the approach. For this simulated arm, a good ready posture reserves speed for both phases. Whether the same principle helps human players remains open.
+
+\newpage
+\input{refs}
+\end{document}

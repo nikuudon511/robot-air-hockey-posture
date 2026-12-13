@@ -1,0 +1,27 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,bottom=25mm,footskip=14mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,caption,graphicx}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\pdfminorversion=7
+\newcommand{\body}{\fontsize{11}{14.6}\selectfont}
+\newcommand{\secx}[1]{\par{\bfseries\fontsize{15}{20}\selectfont #1\par}\vspace{3pt}}
+\newcommand{\subx}[1]{\par\smallskip{\bfseries\fontsize{12}{17}\selectfont #1\par}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=5pt,hypcap=false}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\newcommand{\pic}[3][1]{\par\smallskip\begin{minipage}{\linewidth}\centering\includegraphics[width=#1\linewidth]{#2}\captionof{figure}{#3}\end{minipage}\par\smallskip}
+\newenvironment{tbl}[1]{\par\smallskip\begin{minipage}{\linewidth}\centering\captionof{table}{#1}\small}{\end{minipage}\par\smallskip}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+\newcommand{\F}{\ensuremath{+40}\,mm}
+
+\ifdefined\WithLab\usepackage{pdfpages}\fi
+\begin{document}
+\ifdefined\WithLab\includepdf[pages=-,pagecommand={},noautoscale=true]{lab.pdf}\fi
+\setcounter{page}{6}\setcounter{figure}{2}\setcounter{table}{1}\setcounter{equation}{14}
+\body

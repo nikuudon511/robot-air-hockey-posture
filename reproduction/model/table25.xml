@@ -1,0 +1,86 @@
+<mujoco model="table">
+    <option timestep="0.001" cone="elliptic" impratio="1"/>
+
+    <asset>
+        <material name="grey" specular="0.5" shininess="0.25" rgba="0.15 0.25 0.33 1"/>
+        <material name="white" specular="0.5" shininess="0.25" rgba="0.69 0.80 0.84 1"/>
+        <material name="red" specular="0.5" shininess="0.25" rgba="1.0 0.0 0.0 1"/>
+        <material name="blue" specular="0.5" shininess="0.25" rgba="0.0 0.0 1.0 1"/>
+        <material name="transparent" specular="0.5" shininess="0.25" rgba="0.0 0.0 1.0 0"/>
+
+        <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512"
+                 height="3072"/>
+        <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.07 0.115 0.17"
+                 rgb2="0.08 0.13 0.19" markrgb="0.14 0.18 0.25" width="300" height="300"/>
+        <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5"
+                  reflectance="0.08"/>
+
+         <mesh name="rim" file="table_rim.stl" scale="0.001 0.001 0.001" smoothnormal="true"/>
+    </asset>
+
+    <default>
+        <geom condim="4" solref="0.02 0.3"/>
+        <default class="rim">
+            <geom type="box" material="grey" condim="6" friction="10000 0.0 0.0" priority="1"
+                  solref="0.0075 0.1" solimp="0.99 0.999 0.001 0.5 2"/>
+        </default>
+    </default>
+
+    <worldbody>
+        <body name="table">
+            <body name="table_surface"><site type="box" pos="0 0 0" size=".003 .519 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.14 0.0 0" euler="0 0 0.0" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.13923306535155827 0.014633984857471485 0" euler="0 0 0.10471975511965977" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1369406641027328 0.029107636714486306 0" euler="0 0 0.20943951023931953" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1331479122813215 0.04326237921249264 0" euler="0 0 0.3141592653589793" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.12789636406996413 0.05694313003061203 0" euler="0 0 0.41887902047863906" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.12124355652982143 0.06999999999999999 0" euler="0 0 0.5235987755982988" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.11326237921249266 0.08228993532094625 0" euler="0 0 0.6283185307179586" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1040402755668352 0.09367828489024016 0" euler="0 0 0.7330382858376184" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.09367828489024016 0.10404027556683519 0" euler="0 0 0.8377580409572781" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.08228993532094625 0.11326237921249266 0" euler="0 0 0.9424777960769379" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.07000000000000002 0.12124355652982141 0" euler="0 0 1.0471975511965976" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.056943130030612056 0.12789636406996413 0" euler="0 0 1.1519173063162573" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.043262379212492645 0.1331479122813215 0" euler="0 0 1.2566370614359172" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.029107636714486296 0.1369406641027328 0" euler="0 0 1.3613568165555772" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.014633984857471485 0.13923306535155827 0" euler="0 0 1.4660765716752369" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="3.965877228353586e-17 0.14 0" euler="0 0 1.5707963267948963" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.014633984857471468 0.1392330653515583 0" euler="0 0 1.6755160819145563" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.02910763671448631 0.1369406641027328 0" euler="0 0 1.7802358370342162" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.04326237921249263 0.13314791228132153 0" euler="0 0 1.8849555921538759" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.056943130030612014 0.12789636406996416 0" euler="0 0 1.9896753472735356" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.06999999999999998 0.12124355652982143 0" euler="0 0 2.0943951023931953" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.08228993532094624 0.11326237921249266 0" euler="0 0 2.199114857512855" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.09367828489024012 0.10404027556683523 0" euler="0 0 2.3038346126325147" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.10404027556683518 0.09367828489024017 0" euler="0 0 2.4085543677521746" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.11326237921249264 0.08228993532094626 0" euler="0 0 2.5132741228718345" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.12124355652982143 0.06999999999999999 0" euler="0 0 2.6179938779914944" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.12789636406996416 0.056943130030612014 0" euler="0 0 2.7227136331111543" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1331479122813215 0.04326237921249265 0" euler="0 0 2.827433388230814" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1369406641027328 0.029107636714486306 0" euler="0 0 2.9321531433504737" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1392330653515583 0.014633984857471463 0" euler="0 0 3.0368728984701336" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.14 7.931754456707172e-17 0" euler="0 0 3.1415926535897927" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1392330653515583 -0.01463398485747143 0" euler="0 0 3.2463124087094526" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1369406641027328 -0.02910763671448627 0" euler="0 0 3.3510321638291125" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.13314791228132153 -0.043262379212492624 0" euler="0 0 3.4557519189487724" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.12789636406996413 -0.056943130030612035 0" euler="0 0 3.5604716740684323" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.12124355652982145 -0.06999999999999997 0" euler="0 0 3.665191429188092" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.11326237921249267 -0.08228993532094624 0" euler="0 0 3.7699111843077517" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.1040402755668352 -0.09367828489024016 0" euler="0 0 3.8746309394274117" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.09367828489024019 -0.10404027556683518 0" euler="0 0 3.979350694547071" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.08228993532094626 -0.11326237921249264 0" euler="0 0 4.084070449666731" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.07000000000000006 -0.12124355652982138 0" euler="0 0 4.1887902047863905" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.056943130030612125 -0.12789636406996407 0" euler="0 0 4.29350995990605" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.043262379212492666 -0.1331479122813215 0" euler="0 0 4.39822971502571" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.029107636714486372 -0.13694066410273278 0" euler="0 0 4.50294947014537" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.014633984857471595 -0.13923306535155827 0" euler="0 0 4.607669225265029" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-2.571758278209442e-17 -0.14 0" euler="0 0 4.71238898038469" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.01463398485747142 -0.1392330653515583 0" euler="0 0 4.817108735504349" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.029107636714486324 -0.13694066410273278 0" euler="0 0 4.9218284906240095" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.04326237921249262 -0.13314791228132153 0" euler="0 0 5.026548245743669" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.05694313003061197 -0.12789636406996416 0" euler="0 0 5.1312680008633285" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.07000000000000002 -0.12124355652982141 0" euler="0 0 5.235987755982989" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.08228993532094622 -0.11326237921249267 0" euler="0 0 5.340707511102648" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.09367828489024019 -0.10404027556683518 0" euler="0 0 5.445427266222309" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1040402755668352 -0.09367828489024015 0" euler="0 0 5.550147021341968" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.11326237921249264 -0.08228993532094628 0" euler="0 0 5.654866776461628" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.12124355652982145 -0.06999999999999997 0" euler="0 0 5.759586531581288" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.12789636406996416 -0.05694313003061203 0" euler="0 0 5.8643062867009474" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1331479122813215 -0.04326237921249267 0" euler="0 0 5.969026041820607" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.1369406641027328 -0.02910763671448626 0" euler="0 0 6.073745796940267" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="0.13923306535155827 -0.01463398485747148 0" euler="0 0 6.178465552059927" size=".002 .0076 .0002" rgba=".2 .37 .44 1"/><site type="box" pos="-0.974 0 .002" size=".013 0.124 .002" rgba=".01 .68 .92 1"/><site type="box" pos="0.974 0 .002" size=".013 0.124 .002" rgba="1 .37 .06 1"/>
+                <geom name="surface" type="box" material="white" size="1.064 0.609 0.0505" pos="0 0 -0.0505"
+                      condim="4" friction="0.08 0.08 0.0" priority="1"
+                      solref="0.0125 0.5" solimp="0.9 0.999 0.001 0.5 2"/>
+            </body>
+            <body name="rim">
+<!--                <geom name="rim_home_l" class="rim" size="0.045 0.197 0.005" pos="-1.019 0.3220 0.005"/>-->
+<!--                <geom name="rim_home_r" class="rim" size="0.045 0.197 0.005" pos="-1.019 -0.3220 0.005"/>-->
+
+                <geom name="rim_home_l" class="rim" type="mesh" mesh="rim" pos="1.019 0.3220 0."/>
+                <geom name="rim_home_r" class="rim" type="mesh" mesh="rim" pos="1.019 -0.3220 0." quat="0 0 0 1"/>
+
+                <geom name="rim_home_top" class="rim" size="0.045 0.519 0.01" pos="-1.019 0 0.02"
+                      contype="0" conaffinity="0"/>
+
+                <geom name="rim_left" class="rim" size="1.064 0.045 0.015" pos="0 0.564 0.015"/>
+                <geom name="rim_right" class="rim" size="1.064 0.045 0.015" pos="0 -0.564 0.015"/>
+
+<!--                <geom name="rim_away_l" class="rim" size="0.045 0.197 0.005" pos="1.019 0.3220 0.005"/>-->
+<!--                <geom name="rim_away_r" class="rim" size="0.045 0.197 0.005" pos="1.019 -0.3220 0.005"/>-->
+
+                <geom name="rim_away_l" class="rim" type="mesh" mesh="rim" pos="-1.019 0.3220 0."/>
+                <geom name="rim_away_r" class="rim" type="mesh" mesh="rim" pos="-1.019 -0.3220 0." quat="0 0 0 1"/>
+                <geom name="rim_away_top" class="rim" size="0.045 0.519 0.01" pos="1.019 0 0.02"
+                      contype="0" conaffinity="0"/>
+                <geom name="target" contype="0" conaffinity="0" pos="0 0 -0.05" size="0.01" type="sphere" rgba="0 1 0 1"/>
+                      
+            </body>
+        </body>
+
+        <body name="base" pos="0 0 0">
+            <joint name="puck_x" type="slide" axis="1 0 0" damping="0.005" limited="false"/>
+            <joint name="puck_y" type="slide" axis="0 1 0" damping="0.005" limited="false"/>
+            <joint name="puck_yaw" type="hinge" axis="0 0 1" damping="2e-6" limited="false"/>
+            <body name="puck">
+                <geom pos="0 0 0.01" name="puck" type="cylinder" rgba="0.95 0.09 0.12 1" size="0.03165 0.01"
+                      condim="4" priority="0"/>
+                <site pos="0 0 0.003" name="puck_site" type="cylinder" material="red" size="0.03165 0.003"/>
+                <site pos="0.02 0 0.003" type="cylinder" material="blue" size="0.01 0.0031"/>
+                <inertial pos="0 0 0" mass="0.01" diaginertia="2.5e-6 2.5e-6 5e-6"/>
+            </body>
+        </body>
+
+        <site name="puck_vis" type="ellipsoid" size="0.03165 0.03165 0.004" pos="0 0 -0.05"/>
+        <site name="puck_vis_rot" type="cylinder" size="0.0045 0.006" rgba="1 0 0 1" pos="0 0 -0.05"/>
+    </worldbody>
+
+    <contact>
+        <exclude body1="puck" body2="table_surface"/>
+    </contact>
+
+    <worldbody>
+        <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+        <geom pos="0 0 -0.1" name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+    </worldbody>
+</mujoco>
