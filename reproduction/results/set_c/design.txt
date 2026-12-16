@@ -1,0 +1,11 @@
+Follow-up design after A and B. The two static velocity probes and the
+offset range are informed by previous work. No new dynamics results used.
+Grid search at 1 mm spacing from 0 to 396 mm, fixed symmetric branch.
+Select the smallest worst normalized joint demand across (0,1.72)
+and (1,1) m/s at the ready pose. Selected offset 106 mm.
+Set C seed 20261216. Exactly 300 fresh launches under the same distribution.
+Prediction for C: 106 mm will reduce the mean duration of joint-rate scaling
+through first contact and increase the total number returned versus 0 mm.
+Primary outcome: paired return indicator for 106 vs 0, two-sided exact
+McNemar test, alpha 0.05. Other offsets 40, 200 and 360 are descriptive.
+Use all launches and the same simulation code and termination rules as A/B.

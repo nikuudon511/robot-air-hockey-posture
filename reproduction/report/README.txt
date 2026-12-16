@@ -1,6 +1,13 @@
-Initial Posture and Joint Limits in Robot Air Hockey
-Ryosei FURUMAI | MANIP
+MANIP: Manipulator Modeling & Control
+Ryosei Furumai | Centrale Nantes
 
-Choose main.tex as the root file and use pdfLaTeX. The project is self-contained.
-The standalone continuation english.tex starts on page 6. The front matter is embedded as lab.pdf. The title and lower illustration sources are provided separately for use with lab.py in the full reproduction package. The original practical was provided as PDF. Its first five pages do not have a complete editable TeX source.
-The distributed PDF adds bookmarks and article links after compilation. All figures needed for Overleaf are already included.
+Use main.tex as the root file with pdfLaTeX, twice. On Overleaf, include
+main.tex, lab.tex, paths.tex, study.tex, stance.tex, screen.tex, contact.tex,
+discussion.tex, refs.tex and the current/ directory.
+The PDF is self-contained. No simulation or external downloads are needed.
+The lab uses archived RViz views and path vertices. The original ROS workspace
+and raw measurement log were unavailable.
+
+The other files, including english.tex, legacy_refs.tex, lab.pdf and fig/,
+are retained for the historical A/B figures and video tools. They are not
+inputs to main.tex.

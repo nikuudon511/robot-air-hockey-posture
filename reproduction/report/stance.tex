@@ -1,0 +1,40 @@
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=1.05cm,line cap=round,line join=round,font=\small]
+\foreach \offset/\ang/\fore/\title in {0/-102/17/{Elbow close to the body},7.35/-57/34/{Elbow held forward}}{
+\begin{scope}[xshift=\offset cm]
+\coordinate (S) at (0,3.55);
+\coordinate (E) at ($(S)+(\ang:1.04)$);
+\coordinate (W) at ($(E)+(\fore:1.03)$);
+\draw[black!45](-2,.04)--(2.84,.04);
+\draw[black!45,dashed] (0,.05)--(S);
+\draw[line width=4.4pt,black!38] (-.7,2.13)--(-.78,1.08)--(-1.54,.18)--(-1.1,.12);
+\draw[line width=5.1pt] (-.02,.12)--(-.55,.16)--(.16,1.28)--(-.7,2.13)--(S)--(.14,3.84);
+\draw[fill=black!8,line width=1.7pt] (.25,4.14) ellipse [x radius=.305,y radius=.37];
+\draw[black!42,line width=2.2pt] (S)--(-.67,2.96)--(-1.43,3.13);
+\draw[white,line width=7pt](S)--(E)--(W);
+\draw[line width=4.2pt](S)--(E)--(W);
+\draw[fill=white,line width=1.3pt](S) circle (.075);
+\draw[fill=white,line width=1.5pt](E) circle (.103);
+\begin{scope}[shift={(W)},rotate=-28]
+\draw[line width=1.5pt] (0,-.12)--(0,1.25);
+\draw[line width=3pt] (0,-.12)--(0,.27);
+\draw[line width=1.45pt,fill=black!4] (0,1.66) ellipse (.30 and .45);
+\begin{scope}
+\clip (0,1.66) ellipse (.30 and .45);
+\foreach \x in {-.2,-.1,0,.1,.2}{\draw[thin,gray] (\x,1.18)--(\x,2.15);}
+\foreach \y in {1.26,1.36,...,2.06}{\draw[thin,gray] (-.3,\y)--(.3,\y);}
+\end{scope}
+\end{scope}
+\fill (W) circle (.085);
+\ifnum\ang=-102
+\draw[thin] ($(E)+(-.12,-.02)$)--(-1.32,2.26) node[left]{Elbow};
+\else
+\draw[thin] ($(E)+(.13,-.04)$)--(1.38,2.36) node[right]{Elbow};
+\draw[densely dotted] (E)--(.566,1.87);
+\draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}] (0,1.96)--(.566,1.96);
+\fi
+\node at (.3,-.36){\title};
+\end{scope}}
+\end{tikzpicture}
+\captionof{figure}{A drive practice cue, sketched from the side. The dashed line passes through the shoulder. The open circle at the elbow moves forward in the second stance. The sketch illustrates the cue without prescribing a joint angle.}
+\end{center}

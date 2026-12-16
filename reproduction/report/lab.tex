@@ -1,0 +1,159 @@
+\begin{center}
+{\LARGE\bfseries MANIP: Manipulator Modeling \& Control\par}
+\vspace{4pt}
+{\large Ryosei Furumai}\\[2pt]
+Centrale Nantes, CORO IMARO (M1)
+\end{center}
+\medskip
+\parthead{Part I}{Laboratory exercises}
+\section{Direct geometric model}
+In the ROS~2 practical [1], I used the KUKA KR16 to relate joint coordinates to tool pose, velocity and point-to-point motion. The same control code applies to the RRP turret and the UR-10 once the robot-specific models are supplied.
+\brief{Exercise 1.} In the notation of the handout, $f$, $w$ and $e$ denote the fixed, wrist and end-effector frames. The function \code{fMw} evaluates the joint-dependent transform. The tool transform from \code{init\_wMe} is constant. The lab function \code{checkPose} compares the following pose with the simulator reference.
+\begin{equation}\label{tool}
+ {}^f M_e(q)={}^f M_w(q)\,{}^w M_e, \qquad
+ {}^f p_e={}^f p_w+{}^f R_w\,{}^w p_e .
+\end{equation}
+I compared both the origins and the axes in RViz. A position check alone can miss a rotation about the tool axis.
+\begin{center}
+\small
+\makebox[.33\linewidth]{KUKA KR16}\makebox[.34\linewidth]{Universal Robots UR-10}\makebox[.33\linewidth]{RRP turret}\\[3pt]
+\includegraphics[trim=0 0 0 18.3bp,clip,width=\linewidth]{rviz-robot-models.png}
+\captionof{figure}{The three lab models in RViz. The coloured axes show the coordinate frames. Each view has its own scale.}
+\end{center}
+
+\brief{KR16 at zero joint angles.} The axes of joints 4, 5 and 6 intersect at the wrist centre. In the reference pose of the handout [1, Fig.~1], the 158\,mm offset points along $+x_f$. Summing the dimensions in metres gives
+\begin{equation}\label{zero}
+ \begin{aligned}
+ x_w&=0.260+0.680+0.670=1.610, & x_e&=1.610+0.158=1.768,\\
+ y_e&=0, & z_e&=0.675-0.035=0.640.
+ \end{aligned}
+\end{equation}
+At zero, the tool $z$-axis points along $+x_f$ and its $x$-axis along $-z_f$. The full reference pose for \code{checkPose} is therefore
+\[
+ {}^f M_e(0)=\begin{bmatrix}
+ 0&0&1&1.768\\
+ 0&1&0&0\\
+ -1&0&0&0.640\\
+ 0&0&0&1
+ \end{bmatrix}.
+\]
+
+
+\pagehead{From joint axes to tool velocity}
+\brief{KR16 frame assignment.} For a modified Denavit--Hartenberg (MDH) model [1, Appendix~B], I take $z_i$ along joint $i$. One frame assignment uses the following transform and table. Lengths are in metres.
+\begin{equation}\label{mdh}
+ {}^{i-1}M_i=R_x(\alpha_{i-1})\,T_x(a_{i-1})\,R_z(\theta_i)\,T_z(r_i).
+\end{equation}
+\begin{center}
+\begin{tabular*}{.78\linewidth}{@{\extracolsep{\fill}}crrrr@{}}
+\toprule
+$i$ & $\alpha_{i-1}$ & $a_{i-1}$ & $\theta_i$ & $r_i$\\\midrule
+1 & $0$ & $0$ & $q_1$ & $0.675$\\
+2 & $-\pi/2$ & $0.260$ & $q_2$ & $0$\\
+3 & $0$ & $0.680$ & $q_3+\pi/2$ & $0$\\
+4 & $\pi/2$ & $0.035$ & $q_4$ & $0.670$\\
+5 & $-\pi/2$ & $0$ & $q_5$ & $0$\\
+6 & $\pi/2$ & $0$ & $q_6$ & $0$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Frame 0 coincides with $f$. At zero the joint axes are $+z_f,+y_f,+y_f,+x_f,+y_f,+x_f$, respectively. Frame 6 has its origin at the wrist centre. With this choice, $ {}^6M_e=T_z(0.158)$. At zero, $x_3$ points down and $z_4$ points forwards, giving the $-0.035$ and $+0.670$ contributions in Eq.~\eqref{zero}.
+
+\brief{Exercise 2.} The function \code{fJw} gives the wrist Jacobian in frame $f$. For any point $P$ on the tool, a revolute axis $z_i$ through $o_i$ contributes the following column, with linear velocity first. A prismatic joint contributes only translation.
+\begin{equation}\label{column}
+ J_{P,i}=\begin{cases}
+ \begin{bmatrix}z_i\times(p_P-o_i)\\z_i\end{bmatrix},&\text{revolute},\\[6pt]
+ \begin{bmatrix}z_i\\0\end{bmatrix},&\text{prismatic}.
+ \end{cases}
+\end{equation}
+With $r={}^fp_e-{}^fp_w$ and $[r]_\times x=r\times x$, the velocity shift $v_e=v_w+\omega\times r$ gives the Jacobian used by \code{fJe}. The GUI supplies the desired twist in the tool frame. Rotating its components into $f$ then gives the joint command [1, 2].
+\begin{equation}\label{jac}
+ J_e=\begin{bmatrix}I&-[r]_\times\\0&I\end{bmatrix}J_w,\qquad
+ \dot q_c=J_e^+\begin{bmatrix}{}^fR_e&0\\0&{}^fR_e\end{bmatrix}{}^e V_e^* .
+\end{equation}
+\brief{Check on joint 1.} With $o_1$ at the base origin, Eq.~\eqref{column} gives
+\[
+ (0,0,1)\tr\times(1.768,0,0.640)\tr=(0,1.768,0)\tr\unit{m}.
+\]
+At $\dot q_1=1$\,rad/s with the other joints fixed, Eq.~\eqref{jac} gives the same $+y_f$ speed, $1.610+0.158=1.768$\,m/s. Omitting the tool shift would underestimate it by 8.9\%.
+
+\brief{Manual check.} In the GUI, a translation along the local tool axis should follow that axis after the wrist turns. A pure rotation should leave the tool origin stationary. Together these tests distinguish the change of frame from the change of reference point in Eq.~\eqref{jac}.
+
+\pagehead{Inverse geometry and point-to-point control}
+\subsection*{Exercise 3. Finding a joint configuration}
+In direct point-to-point mode the GUI alternates between two desired poses. The inverse geometric model in \code{inverseGeometry} must return joint coordinates for each pose. On the KR16, the spherical wrist separates this problem into two steps.
+
+First, the desired wrist pose follows from the tool transform,
+\begin{equation}\label{igm}
+ {}^f M_{w,d}={}^f M_{e,d}\,({}^w M_e)^{-1}.
+\end{equation}
+Its translation fixes the wrist centre. Joints 1--3 position that centre, while joints 4--6 can rotate about it without changing its position. For each solution for the first three joints, the remaining orientation is
+\begin{equation}
+ {}^3 R_{w,d}=\bigl({}^f R_3(q_1,q_2,q_3)\bigr)\tr\,{}^f R_{w,d}.
+\end{equation}
+At the zero pose, removing the offset gives $x_w=1.768-0.158=1.610$\,m, as obtained directly from the arm dimensions. After the wrist turns, Eq.~\eqref{igm} removes the offset along the rotated tool axis. Subtracting 0.158\,m from the fixed $x$ coordinate would generally give the wrong wrist centre.
+
+The trigonometric solvers in Appendix~C of the handout can yield several solutions. The lab stores each with \code{addCandidate} and calls \code{bestCandidate} with the current configuration $q_0$. This selects a nearby solution within joint limits. Substituting it back into Eq.~\eqref{tool} checks the endpoint. The direct command can still produce an abrupt change of joint position.
+
+\subsection*{Exercise 4. Synchronising the joints}
+To move from $q_0$ to $q_f$, the lab uses a shared progress variable $p(t)$. With $\Delta q=q_f-q_0$ and duration $t_f$,
+\begin{equation}\label{progress}
+ q_c(t)=q_0+p(t)\Delta q,\qquad p(0)=0,\quad p(t_f)=1 .
+\end{equation}
+Differentiating Eq.~\eqref{progress} turns the individual limits in \code{vMax} and \code{aMax} into two bounds on one scalar motion. Joints with $\Delta q_i=0$ are excluded.
+\begin{equation}\label{bounds}
+ V=\min_i\frac{\dot q_{i,\max}}{|\Delta q_i|},\qquad
+ A=\min_i\frac{\ddot q_{i,\max}}{|\Delta q_i|}.
+\end{equation}
+For a rest-to-rest move of unit progress, accelerating to $V$ and braking takes a combined distance $V^2/A$. The minimum time for a symmetric triangular or trapezoidal velocity profile is therefore
+\begin{equation}
+ t_f=\begin{cases}
+ 2/\sqrt A,& V^2\geq A,\\[2pt]
+ 1/V+V/A,& V^2<A .
+ \end{cases}
+\end{equation}
+The duration can be computed once when \code{newRef()} signals a new target. All moving joints finish together. A single joint can set the duration for the entire arm, even if the others could move faster.
+
+\pagehead{Cartesian interpolation and the measured path}
+\brief{Exercise 5.} A straight segment in joint space generally becomes a curve under the direct geometric model. To control the tool path, the lab calls \code{intermediaryPose} between the start pose $M_0$ and target $M_d$. Its interpolation parameter advances from zero to one over $t_f=1$\,s.
+\begin{equation}
+ \alpha=\min\!\left(1,\max\!\left(0,\frac{t-t_0}{t_f}\right)\right),\qquad
+ p_c=(1-\alpha)p_0+\alpha p_d .
+\end{equation}
+The relative rotation is interpolated along with the position. Each intermediate pose is converted into a joint position by inverse geometry. Choosing a nearby branch at each step helps keep successive commands continuous.
+
+\input{paths}
+
+\brief{Measuring the deviation.} The two targets were 1.84\,m apart. I measured the distance from each recorded tool position $p$ to the finite segment $AB$,
+\begin{equation}\label{segment}
+ d_{AB}(p)=\min_{0\le u\le1}\norm{p-p_A-u(p_B-p_A)}_2 .
+\end{equation}
+For the displayed move, the largest sampled deviation was 347\,mm with joint interpolation and 2.00\,mm with Cartesian interpolation. The joint-space run used a six-second dwell so the arm could finish. The comparison concerns path shape. The two runs used different timing.
+
+\brief{Sampling check.} In mode~4, targets switched about every four seconds. Across six complete moves, 95 transform samples fell between 50\,ms and 1.00\,s after a switch. Their median spacing was about 60\,ms. The RMS deviation was 0.206\,mm. One sample, about 127\,ms after the first A-to-B switch, accounted for the 2.00\,mm peak. The other 94 were below $5\times10^{-5}$\,mm. Extending the window to 0--1.00\,s added four samples and left the maximum unchanged. The samples cannot establish the cause or duration of the peak.
+
+\pagehead{Cartesian feedback and the two other robots}
+\subsection*{Exercise 6. Operational control through the Jacobian}
+Exercise~5 sends successive position commands. Exercise~6 uses the current pose $M={}^fM_e$ and the desired pose $M_d={}^fM_{e^*}$ to recompute a velocity at every update. The error in the desired frame is
+\begin{equation}
+ M_d^{-1}M=\begin{bmatrix} R_d\tr R & R_d\tr(p-p_d)\\0&1\end{bmatrix}.
+\end{equation}
+Let $t=R_d\tr(p-p_d)$ and let $\theta u$ denote the axis--angle vector of $R_d\tr R$. Following the handout [1, p.~6], the fixed-frame velocities and the joint command are
+\begin{equation}\label{feedback}
+ v=-\lambda R_d t,\qquad \omega=-\lambda R(\theta u),\qquad
+ \dot q_c=J_e^+\begin{bmatrix}v\\\omega\end{bmatrix}.
+\end{equation}
+Here $R(\theta u)=R_d(\theta u)$ because the relative rotation leaves its own axis unchanged. For a fixed target with exact velocity tracking, $e=p-p_d$ satisfies
+\begin{equation}\label{decay}
+ \dot e=-\lambda e,\qquad e(t)=e(0)\exp(-\lambda t).
+\end{equation}
+Increasing the GUI gain $\lambda$ shortens the ideal time constant $1/\lambda$. Near a singularity, the pseudoinverse can demand large joint rates. Once a limit acts, the measured decay can differ from Eq.~\eqref{decay}.
+
+\subsection*{Exercise 7. RRP turret and UR-10}
+The same sequence of exercises applies to the two additional robots [1, pp.~6--7]. What changes is the map between joint coordinates and tool pose.
+
+\brief{RRP turret.} The two revolute joints orient the prismatic axis, and the extension moves the tool along it. The fixed dimensions are $b=0.5$\,m and $d=0.1$\,m. Its Jacobian has only three columns, so at most three independent twist components can be commanded. In manual mode, $J_eJ_e^+ V_e^*$ gives the achievable component of a requested fixed-frame twist.
+
+\brief{UR-10.} This arm has six revolute joints and a non-spherical wrist. Its last three axes do not share the KR16 wrist centre. The practical supplies the inverse geometry. The direct model and wrist Jacobian still require the appropriate frames, and the fixed tool transform includes a 0.1922\,m offset and the corresponding rotation.
+
+\brief{Laboratory conclusion.} The KR16 check showed why the selected reference point matters even for one rotating joint. The path comparison showed why the space in which interpolation is performed matters between endpoints. Equation~\eqref{segment} would also give zero for a stationary tool at A, so the recorded deviation alone cannot measure arrival time.

@@ -22,26 +22,29 @@ J=np.zeros((6,12))
 I=.001*np.eye(5)
 acc=np.zeros(12)
 tau=acc.copy()
-def solve(mm):
+def solve(mm, start_x=-.86):
     mj.mj_resetData(m,d)
     d.qpos[:9]=q0
     def err(z):
         d.qpos[1:9:2]=z
         mj.mj_forward(m,d)
-        return np.r_[d.xpos[h,[0,2]]-[-.86,.0645],d.xmat[h,2],d.xanchor[3,0]-ex-mm/1000]
+        return np.r_[d.xpos[h,[0,2]]-[start_x,.0645],d.xmat[h,2],d.xanchor[3,0]-ex-mm/1000]
     z=q0[1::2]
     for step in np.linspace(0,mm,1+max(1,int(np.ceil(mm/40))))[1:]:
         def local(v):
             out=err(v);out[-1]+=(mm-step)/1000;return out
         z=least_squares(local,z,gtol=1e-14).x
-    if mm in qinit.index:
+    if start_x == -.86 and mm in qinit.index:
         old=qinit.loc[mm,qcols].values
         assert np.max(abs(old[1::2]-z))<1e-7
         z=old[1::2]
     assert np.linalg.norm(err(z))<1e-8 and d.xmat[h,8]<-.99999
-    assert np.linalg.norm(d.xpos[h]-[-.86,0,.0645])<1e-8
+    assert np.linalg.norm(d.xpos[h]-[start_x,0,.0645])<1e-8
     return d.qpos[:9].copy()
-def run(args):
+def run(args, *, trace=None, ceiling=None, contact=None, start_x=-.86, lead=.12):
+    """Optionally record pre-contact divisors, impose a replay cap or log impact.
+    The original A/B output columns and 120 ms integration window stay fixed.
+    """
     mm,q,i,y,u,lat=args
     mj.mj_resetData(m,d)
     d.qpos[:9]=q
@@ -62,7 +65,7 @@ def run(args):
         if k%4==0:
             x,b,z=d.xpos[h]
             n=d.xmat[h].reshape(3,3)[:,2]
-            dx=min(1.,22*(-.64-x)) if k*.001>=deadline-.12 else 18*(-.86-x)
+            dx=min(1.,22*(-.64-x)) if k*.001>=deadline-lead else 18*(start_x-x)
             dy=25*(lat-b)
             scale=max(1,np.hypot(dx,dy)/1.72)
             task=np.array([dx/scale,dy/scale,52*(.0645-z),-45*n[1],45*n[0]])
@@ -72,6 +75,10 @@ def run(args):
             r=bias+A.T@np.linalg.solve(A@A.T+I,task-A@bias)
             R=abs(r)/L
             divisor=max(1,max(R)/.97)
+            if trace is not None and not hit:
+                trace[k]=divisor
+            if ceiling is not None and not hit and k in ceiling:
+                divisor=max(divisor,ceiling[k])
             V=r/divisor
             peak_cmd=max(peak_cmd,max(R)/divisor)
             if deadline-.12<=k*.001<deadline: total+=4/divisor
@@ -88,6 +95,8 @@ def run(args):
             f=np.clip(min((cap-np.sign(v)*bias)/(abs(v)+1e-12)),0,1)
             ctrl=bias+f*v
         d.ctrl[:]=ctrl
+        if contact is not None and not hit:
+            pre_velocity = d.qvel.copy()
         mj.mj_step(m,d)
         peak_applied=max(peak_applied,max(abs(d.qfrc_actuator[:9])/tmax))
         ratio=abs(d.qvel[:9])/L
@@ -100,6 +109,13 @@ def run(args):
                 sat+=1;sat_j[j]+=1
             if d.ncon and any(g in c.geom and p in c.geom for c in d.contact):
                 hit=k
+                if contact is not None:
+                    # MuJoCo retains geometry at the start of this step.
+                    jac = np.zeros((3, m.nv))
+                    mj.mj_jacGeom(m, d, jac, None, g)
+                    contact.update(mallet=d.geom_xpos[g,:2].copy(),
+                                   puck=d.geom_xpos[p,:2].copy(),
+                                   velocity=(jac @ pre_velocity)[:2])
                 gap=abs(d.geom_xpos[g,1]-d.geom_xpos[p,1])*1000
                 torque=abs(d.qfrc_actuator[1])
             else:peakB=peak
@@ -108,6 +124,7 @@ def run(args):
             returned=1
             break
     return [mm,i,y,u,lat,sat,*sat_j,total,prior,gap,hit,returned,angle,peak,peakB,peak_joint,peak_ms,torque,scaled_steps,before,peak_requested,peak_applied,peak_cmd]
+
 def batch(offsets,sample,name):
     qmap={mm:solve(mm) for mm in offsets}
     assert all(max(abs(q)/lim)<1 for q in qmap.values())

@@ -1,0 +1,50 @@
+\pagehead{What carries over from badminton?}
+In drive practice I felt that bringing my elbow forward gave me room to draw the racket head towards my body before accelerating it. This suggested two questions. Could the robot place the mallet behind the elbow? Would a little more room to accelerate help even if the mallet stayed in front?
+
+\brief{Could the mallet start behind the elbow?} Take the forward direction $+x$ towards the opponent. Let $M$ be the mallet centre, $S$ the shoulder and $E$ the elbow. At the start, $x_M=x_T=-0.860$\,m and $x_S=-1.510$\,m. The upper arm is 0.420\,m long. Its forward projection cannot exceed its length, so even if joint limits are ignored,
+\begin{equation}\label{reach}
+ \begin{aligned}
+ x_E &\leq x_S+0.420\unit{m}=-1.090\unit{m},\\
+ x_M-x_E &\geq [-0.860-(-1.090)]\unit{m}=0.230\unit{m}.
+ \end{aligned}
+\end{equation}
+\begin{center}
+\begin{tikzpicture}[x=.78cm,y=.78cm,font=\small,line cap=round,>=Stealth]
+% Coordinates are in decimetres relative to the shoulder.
+\coordinate (S) at (0,0);
+\coordinate (M) at (6.50,-2.46);
+\coordinate (B) at (-.81821935,4.11952875);
+\coordinate (C) at (.24178065,4.19303495);
+\coordinate (D) at (3.14178065,2.78733104);
+\draw[black!60,dashed] (S)++(108:4.20) arc[start angle=108,end angle=0,radius=4.2];
+\draw[black!55,densely dashed,thick](S)--(B);
+\draw[black,line width=1.05pt] (S)--(C);
+\draw[black!70,dash dot,thick] (S)--(D);
+\draw[black!55,dotted] (4.2,0.3)--(4.2,-3.18) (6.5,.3)--(6.5,-3.18);
+\draw[black!50] (0,-.05)--(0,-3.18);
+\draw[thin](-.2,-2.60)--(7.05,-2.60);
+\draw[fill=black!20] (6.02,-2.60) rectangle (6.98,-2.32);
+\fill(M) circle(1.7pt) (S) circle(2.4pt);
+\draw[fill=white,thick](B)circle(2pt) (D)circle(2pt);
+\fill (C) circle(2.4pt);
+\node[above left] at (B){Baseline};
+\node[above right] at (C){$+106$ mm};
+\node[above right] at (D){$+396$ mm};
+\node[left] at (S){Shoulder};
+\node[align=center] at (5.64,1.52){Elbow reach\\limit};
+\draw[->] (4.95,1.05)--(4.22,.05);
+\draw[<->] (0,-.7)--node[fill=white,inner sep=2pt]{420 mm}(4.2,-.7);
+\draw[<->] (4.2,-.7)--node[fill=white,inner sep=2pt]{230 mm}(6.5,-.7);
+\draw[<->] (0,-3.18)--node[fill=white,inner sep=2pt]{650 mm}(6.5,-3.18);
+\node[right] at (7.07,-2.46){Mallet};
+\draw[->] (1.13,-1.69)--node[right,pos=1.02]{$+x$}(2.58,-1.69);
+\end{tikzpicture}
+\captionof{figure}{Side view of three starting postures. The arc shows where the elbow could lie if the upper arm rotated freely in this plane. The mallet is at least 230\,mm ahead of the elbow.}
+\end{center}
+At baseline the elbow is 81.82\,mm behind the shoulder. Moving it forward by 106\,mm leaves a gap of $650+81.82-106=625.82$\,mm. Even at 396\,mm, the gap is 335.82\,mm. The bound comes from the arm length and the starting positions. A horizontal table still allows the mallet to move backwards.
+
+\brief{Would a longer approach help?} I replayed the same 300 serves with the elbow 106\,mm forward, solving for new joint angles as I moved the initial mallet position back. In this exploratory check, returns fell from 295 to 280 at 20\,mm back and to 250 at 40\,mm back. In all three cases, mean forward speed at first contact rounded to 0.984\,m/s. At 40\,mm back, contact came 11.64\,ms later on average and the mean lateral gap grew from 6.47 to 15.33\,mm.
+
+Starting the stroke 20\,ms earlier at 20\,mm back and 40\,ms earlier at 40\,mm back brought the counts to 288 and 279. The mallet touched every puck in all five conditions.
+
+\brief{When extra distance could matter.} The original stroke already came close to the 1\,m/s forward command limit. With a higher speed command and finite acceleration, a longer approach could raise impact speed if the mallet were still accelerating at contact and had time to cover the extra distance. I varied the starting position here. An active backswing would also take time to reverse direction.

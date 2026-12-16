@@ -1,0 +1,30 @@
+
+\secx{References}
+\subx{Course material and fundamentals}
+
+\newcommand{\entry}[2]{\par\hangindent=1.95em\hangafter=1\noindent\makebox[1.95em][l]{[#1]}#2\par}
+{\fontsize{10.25}{13.2}\selectfont
+\entry{1}{A. Cherubini. \emph{Manipulator Modeling \& Control}. Practical handout, Centrale Nantes. Exercises 1--6.}
+\entry{2}{MANIP lecture material. Robot modelling, inverse kinematics and control. Centrale Nantes.}
+\entry{3}{K. M. Lynch and F. C. Park. \emph{Modern Robotics: Mechanics, Planning, and Control}. Cambridge University Press, 2017. DOI 10.1017/9781316661239.}
+\subx{Robot air hockey and manipulability}
+\entry{4}{P. Liu et al. Efficient and reactive planning for high speed robot air hockey. \emph{IEEE/RSJ International Conference on Intelligent Robots and Systems}, 2021. DOI 10.1109/IROS51168.2021.9636263.}
+\entry{5}{J. Jankowski et al. Distilling contact planning for fast trajectory optimization in robot air hockey. \emph{Robotics: Science and Systems XXI}, 2025. DOI 10.15607/RSS.2025.XXI.115.}
+\entry{6}{Air Hockey Challenge. \emph{Air Hockey Challenge simulator}. Table, puck and robot models from the AirHockeyChallenge/air\_hockey\_challenge repository, archived revision 3472908.}
+\entry{7}{A. Orsula. Learning to play air hockey with model-based deep reinforcement learning. \mbox{arXiv:2406.00518}, 2024. SpaceR 2023, Balanced policy.}
+\entry{8}{T. Yoshikawa. Manipulability of robotic mechanisms. \emph{The International Journal of Robotics Research}, 4(2), 3--9, 1985.}
+\entry{9}{P. Liu et al. A retrospective on the Robot Air Hockey Challenge: Benchmarking robust, reliable, and safe learning techniques for real-world robotics. \emph{Advances in Neural Information Processing Systems} 37, 2024. Table~11 and Appendices A.6--A.7.}
+}
+\medskip\hrule\medskip
+
+\subx{Reproducibility and scope}
+
+\textbf{Simulation.} MuJoCo 3.3.1 used 1\,ms physics steps and 4\,ms commands. The single-arm pilot comprised 18 mirrored pairs at each of three speeds (1.5, 2.25 and 3.0\,m/s, seed 20261212). It also included a separate 80\,ms delay condition. I used the zero-delay results to choose \F{}. Sets A and B used seeds 20261213 and 20261214. I drew $y_0$, $u$ and $y_*$ independently and uniformly from $[-0.18,0.18]$\,m, $[2.7,3.3]$\,m/s and $[-0.42,0.42]$\,m. Initial lateral speed was $(y_*-y_0)u/0.78$. The 600 distinct launches gave $300(22+11)=9{,}900$ posture trials. Intervention replays were separate.
+
+\textbf{Controller.} I held $x_T=-0.86$\,m until the swing, then commanded $v_x=\min(1,22(-0.64-x_T))$ in SI units. The inner loop used inertia compensation and a velocity error gain of $110\unit{s^{-1}}$. After initialisation, arm kinematics came from the previous physics step. A separate sensitivity check without the posture bias gave 261 and 279 returns in A. In one failed \F{} run of that check, joint~5 reached 123\% of nominal speed after contact. This exception falls outside the main sweep.
+
+\textbf{Paired inference.} A gain and a loss are the two discordant cells in Table~4. The estimated difference is their count difference divided by 300. For each cell I computed a two-sided 97.5\% Clopper--Pearson interval for its probability among all 300 pairs. Subtracting opposite endpoints gives a conservative 95\% interval for the difference by the union bound. This allows for unseen losses despite the observed zero. 
+
+\textbf{Self-play.} Each of 24 seeds (490000--490023) used two baseline arms, then one arm at $+40$, $+80$ or $+160$\,mm on each side in turn. Both used the Balanced weights [7] with a local controller. Episodes began with a stationary puck and lasted at most 6\,s. Figure~3 uses seed 490000.
+
+\textbf{AI assistance.} I proposed the badminton question and directed the comparisons. ChatGPT drafted and edited Sections~2--6, wrote and ran simulation and analysis code, assisted with reference checks, and produced figures and videos from models and logs. The README details its use.

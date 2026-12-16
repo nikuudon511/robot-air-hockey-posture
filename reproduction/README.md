@@ -1,78 +1,66 @@
-# Initial Posture and Joint Limits in Robot Air Hockey
+# Reproducing the robot air hockey study
 
-Ryosei FURUMAI · MANIP · CORO IMARO (M1) · Centrale Nantes
+Ryosei Furumai · MANIP · Centrale Nantes
 
-Start with **MANIP_Furumai.pdf**. The first five pages cover the laboratory work. Pages 6–9 develop the question and kinematic prediction. Pages 10–12 report the tests. Page 13 discusses what the evidence supports. Page 14 gives sources, methods and a disclosure of AI assistance.
+[Read the report](MANIP_Furumai.pdf) · [English overview](../README.md) · [日本語](../README.ja.md)
 
-The independent variable is the **initial forward displacement of the elbow in millimetres**. The baseline posture is denoted by 0 mm or S0. Only the starting configuration is set. The earlier series of swivel-angle games is excluded. The code still uses a zero-swivel reference to construct the baseline and a few legacy functions can compute a swivel angle.
+Part I (pp. 1–5) covers the ROS 2 laboratory. Part II (pp. 6–14) starts with a badminton coaching cue, uses a Jacobian to select a ready posture, then tests it in MuJoCo. All measurements below concern single returns with a fixed controller. The SpaceR demonstration is separate.
 
-## Inspect without installing anything
+## Quick start
 
-- [Two paired comparisons](results/paired_statistics.csv) and [all original serve outcomes](results/paired_pairs.csv) correspond to Table 4. In set A, +40 mm gained 16 returns and lost none. In B it gained 22 and lost none.
-- [Intervention](results/intervention.csv) and [paired outcomes](results/intervention_pairs.csv) correspond to Table 5. Serve 128 stayed successful under the added cap. Serve 200 was lost.
-- [First contacts](results/gained_contacts.csv) has both observations for each of the 16 gains. [Contact summary](results/contact_summary.csv) gives both the whole sample and the selected subset.
-- [Posture sweep](results/posture.csv) and [limit checks](results/limits.csv) underlie Fig. 6 and the engineering discussion.
-- [Matched_Serve_34.mp4](video/Matched_Serve_34.mp4) replays the lowest numbered gained serve in A. The two panels have identical time coordinates. Playback slows during contact. A finished panel holds its last sampled state. Only the defending end and the centre line are shown.
-- [SpaceR_Forward_40mm.mp4](video/SpaceR_Forward_40mm.mp4) shows a different experiment. The left arm starts 40 mm forward, the right at baseline. Balanced self-play, seed 490000, stationary puck, five detected hits, six seconds, no goal. Physics samples saved 12 ms apart are played at 30 fps (0.36 times real speed). The images in Fig. 3 are from 0, 1200 and 1680 ms of this episode.
+Run these commands from the **reproduction** directory with Python 3.12 on Linux. Check the original file hashes before regenerating outputs.
 
-## Quick Demo
+~~~bash
+sha256sum --check SHA256SUMS --quiet
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python check_set_c.py
+python set_c.py
+~~~
 
-Use a terminal in the directory containing this README. Tested with Python 3.12 on Linux. Python files and CSVs use UTF-8. To verify the original files before regenerating outputs, run the optional command below on Linux.
+[check_set_c.py](check_set_c.py) verifies the archived observations, paired statistics and contact angles. It only needs NumPy, pandas and SciPy. [set_c.py](set_c.py) evaluates 397 initial configurations with MuJoCo, selects 106 mm and simulates serve 3 from Figure 6. The controller does not need a GPU, ROS, a display or learned weights.
 
-    sha256sum --check SHA256SUMS
+| Serve 3, set C | First contact | Lateral gap | Return |
+|---|---:|---:|---|
+| Baseline | 282 ms | 46.82 mm | No |
+| Elbow +106 mm | 273 ms | 27.07 mm | Yes |
+| +106 mm with baseline slowdown | 282 ms | 47.20 mm | No |
 
-For a saved-data check without MuJoCo, a graphics device or LaTeX, run the following.
+For the full set C replay and the report checks, run
 
-    python3.12 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install numpy==2.3.5 scipy==1.17.0 pandas==2.2.3 PyMuPDF==1.26.6
-    python quick_demo.py
+~~~bash
+python set_c.py --full --workers 4
+python verify.py
+~~~
 
-The script rebuilds the results CSVs and checks the archived PDF, numeric comparisons, hashes and tables. Run it before editing the report. For a live physics check, install the remaining packages and simulate just the two versions of serve 34.
+The simulator writes to `rerun_c/` and checks each CSV against [results/set_c](results/set_c). Rerunning replaces the generated files in that directory. The supplied model is shared with A/B. Solver or dependency changes may affect borderline contacts. The default tests take the archived target values as regression checks.
 
-    python -m pip install -r requirements.txt
-    python quick_demo.py --physics
+## Set C data map
 
-Expected first contact times are 306 ms (baseline, failed after contact) and 302 ms (+40 mm, successful). The simulator runs locally. No training, network, GPU or ROS installation is needed for these single-arm calculations. The numerical results are deterministic for the supplied environment. Differences in dependencies, solver versions or floating-point arithmetic can change near-boundary trials.
+A and B informed the [selection rule](results/set_c/design.txt). The comparison of 0 and 106 mm was chosen before generating the 300 launches of C with NumPy seed 20261216. It was an internal prediction. The other three offsets are descriptive. All five conditions replay the same 300 launches for 1,500 trials. The cap and starting-position tests reuse these launches.
 
-## Rebuild the document and figures
+| Report | Inputs and records | What to check |
+|---|---|---|
+| pp. 7–9 | [screen.csv](results/set_c/screen.csv), [local.py](local.py), [sweep.py](sweep.py) | At the initial pose compute the largest joint demand relative to 97% of the nominal bound for each of two planar velocity commands, (0, 1.72) and (1, 1) m/s. Minimise the larger value. |
+| p. 10, Table 2 | [0](results/set_c/C_0.csv), [40](results/set_c/C_40.csv), [106](results/set_c/C_106.csv), [200](results/set_c/C_200.csv), [360](results/set_c/C_360.csv) mm | Match by serve ID. Returns at 0 and 106 mm were 263 and 295. All 32 gains were contacts at baseline. Baseline misses 79 and 117 became contacts but remained failed returns. |
+| p. 11, Figure 6 | [contact_angles.csv](results/set_c/contact_angles.csv) | Coordinates are in metres. Compute atan2(abs(py − my), px − mx) in degrees for the line from mallet to puck. Compare only the 298 paired contacts. The angle describes contact geometry, not the outgoing trajectory. |
+| p. 11, Table 3 | [cap.csv](results/set_c/cap.csv) | Three rows per serve. Before either first contact, cap the selected posture's scale by the recorded baseline scale. Every capped return outcome matched baseline. |
+| p. 12, Figure 7 | [posture.csv](results/posture.csv), [limits.csv](results/limits.csv) | The earlier A/B sweeps use 600 distinct launches and 9,900 posture trials. |
+| p. 13 | [mallet_starts.csv](results/set_c/mallet_starts.csv) | Explore relative start positions with the elbow 106 mm forward. No active backswing is commanded. |
 
-The report folder is a standalone pdfLaTeX project. In Overleaf, zip and upload the contents of report/ and choose main.tex. The original practical is included as a five-page PDF. The title and the explanatory graph at the bottom of page 5 have editable LaTeX sources. The other laboratory text, RViz views and measured KR16 plot are embedded in the supplied front matter. The raw ROS recording and original C++ workspace were unavailable, so these two figures and the historic laboratory measurements cannot be independently regenerated here.
+In [results/set_c](results/set_c), `runX_Y.csv` moves the initial mallet position and pre-swing target X mm back and starts the swing Y ms earlier. The launch, success criterion and speed limits stay fixed. The added fields are the pre-impact mallet velocity along the line of centres (`normal`) and forward axis (`vx`) in m/s, its x position in metres (`mx`), and the absolute lateral separation between the puck and the intended target in mm (`sep`). The time integral still uses the nominal final 120 ms window. Positive delay in the summary means later contact than the unshifted +106 mm condition.
 
-    cd report
-    pdflatex -halt-on-error main.tex
-    cd ..
+## Report sources
 
-For the exact submission layout with PDF bookmarks and clickable bibliography entries, compile the continuation and combine it with the practical.
+Run `python assemble.py` from this directory with pdfLaTeX installed to build [report/main.tex](report/main.tex) twice and replace MANIP_Furumai.pdf. Then run `python verify.py`. The [Overleaf file list](report/README.txt) specifies all inputs. The original RViz images and KR16 path vertices are included. The historical ROS measurement log and C++ workspace are unavailable.
 
-    cd report
-    pdflatex -halt-on-error english.tex
-    cd ..
-    python assemble.py
-    python verify.py
+## Earlier A/B and video examples
 
-To regenerate the data plots, use a TeX Live installation with pdfLaTeX, Latin Modern, PGF, microtype, caption, booktabs, geometry, amsmath, amssymb and pdfpages. Matplotlib uses its PGF backend for the text. Run from the project root.
-
-    python analyse.py
-    python history.py
-    python sweep_plot.py
-    python diagrams.py
-    python timing.py
-
-These use archived CSVs, joint coordinates and robot views. The scripts rebuild Fig. 5, Fig. 6, Fig. 4, the ideal disc diagram and the illustrative timing plot, respectively. Fig. 5 has one update per serve per 4 ms bin. Fig. 6 shades the gaps between sampled regions at the midpoints 190 and 350 mm. These are graphic boundaries. The solid line joins observations in A only.
-
-To change the lab title or timing graph, rebuild these components before recompiling the report. The lab.py replacement targets only the bundled lab_input.pdf, an earlier five-page PDF. Its historical ROS distribution label was removed from the submitted text because only ROS 2 could be confirmed from the practical handout.
-
-    cd report
-    pdflatex -halt-on-error title.tex
-    pdflatex -halt-on-error lower.tex
-    cd ..
-    python lab.py
-
-The optional source of the four rendered views is arms.py. Run Blender 4.3.2 before diagrams.py if you change the meshes or joint angles. The script reads the recorded angles and validates the joint anchors. It uses one orthographic camera for all four poses.
-
-    blender -b --factory-startup -t 6 --python arms.py
-    python diagrams.py
+- [Paired comparisons](results/paired_statistics.csv) and [original outcomes](results/paired_pairs.csv) cover the earlier +40 mm comparison. A gained 16 returns and B gained 22, with no losses.
+- [Intervention](results/intervention.csv) and [paired outcomes](results/intervention_pairs.csv) show the A cap experiment. [First contacts](results/gained_contacts.csv) and the [summary](results/contact_summary.csv) describe the 16 gains in A.
+- [Matched serve 34](video/Matched_Serve_34.mp4) is a selected A example, baseline versus +40 mm. Run `python quick_demo.py --physics` to rebuild the A/B summary files, verify the report and simulate this pair. Expect contact at 306 ms (failed return) and 302 ms (successful return).
+- [SpaceR self-play](video/SpaceR_Forward_40mm.mp4) uses the balanced policy, seed 490000, a stationary puck and six simulated seconds. The left arm starts 40 mm forward, the right at baseline. Five hits and no goal were recorded. Playback is 0.36 times real speed.
 
 ## Optional SpaceR weights
 
@@ -81,7 +69,7 @@ The main study, paired video and archived results work without the SpaceR checkp
     python extract_policy.py
     python verify.py
 
-## Full Reproduction
+## Replaying A/B and SpaceR
 
 The commands below replay the archived experiments. On a multicore Linux machine their runtime is considerably longer than the Quick Demo. Runs use 4–7 CPU workers. Output goes into rerun and rerun_matches, leaving the archived raw inputs intact. Reusing these directories overwrites earlier replay outputs. Use a fresh extraction for a clean run.
 
@@ -97,7 +85,7 @@ The commands below replay the archived experiments. On a multicore Linux machine
     python compare_video.py --simulate
     MUJOCO_GL=egl python match_video.py
 
-The first line redraws the paired video from saved trajectories. The second regenerates those two traces with MuJoCo. The last line saves the episode states, the three images used in Fig. 3 and the self-play MP4. Add --stills to skip encoding that MP4.
+The first line redraws the paired video from saved trajectories. The second regenerates those two traces with MuJoCo. The last line saves the episode states, three still images and the self-play MP4. Add --stills to skip encoding that MP4.
 
 ## Experimental records
 
@@ -117,7 +105,7 @@ The seed integers are identifiers. A serve ID is meaningful only within its set.
 
 ## Definitions and limitations
 
-A return requires contact followed by crossing x = 0 with positive forward velocity within 1.6 s of launch, before x reaches −0.94 m. Further hits and wall rebounds are allowed. A miss means no contact. hit_ms is zero for a miss in the sweep files. gap_mm uses the absolute lateral separation of the two centres at first contact. The mean lateral error at predicted arrival in Table 5 instead compares the tool with its target. The velocity after contact refers to the end of the first consecutive burst of contact samples. Later contacts may change the result. The angle in Table 6 is the absolute planar angle of MuJoCo's oriented contact normal.
+A return requires contact followed by crossing x = 0 with positive forward velocity within 1.6 s of launch, before x reaches −0.94 m. Further hits and wall rebounds are allowed. A miss means no contact. hit_ms is zero for a miss in the sweep files. gap_mm uses the absolute lateral separation of the two centres at first contact. In the earlier A intervention, the mean lateral error at predicted arrival instead compares the tool with its target. The velocity after contact refers to the end of the first consecutive burst of contact samples. Later contacts may change the result. The earlier A contact summary uses MuJoCo's oriented contact normal. Set C uses the line of centres defined above.
 
 The 4 ms controller acts on a 1 ms model. It uses cached kinematics from the previous step after initialisation. The commanded scale multiplies all nine joint rates. The columns j1 through j9 count 1 ms steps attributed to each limiting joint through first contact, including the contact step, or through termination for a miss. effective_ms integrates the common scale across the nominal 120 ms swing. It is an explanatory approximation. The inner torque limiter can still slow tracking.
 
@@ -133,4 +121,4 @@ The report credits ChatGPT for assistance with code, execution, drafting, editin
 
 ## Division of work
 
-The research question arose from the student's badminton experience and MANIP practical. The student directed the comparison of ready postures, requested the additional tests and reviewed earlier report versions. ChatGPT drafted and revised the English extension, helped design the analyses, produced and ran Python code, checked results against the supplied archives and publications, and built the LaTeX layout and visualisations. The graphics on pages 5–12 use an analytic example, MuJoCo replay states, robot meshes, an idealised contact construction or measured simulation quantities. None is evidence of a physical hardware trial. The first five pages derive from an existing laboratory report. Historic laboratory values were retained and their original measurement process could not be rerun here. External models, agent code and literature results are credited separately.
+The research question arose from the student's badminton experience and MANIP practical. The student directed the comparison of ready postures, requested the additional tests and reviewed earlier report versions. ChatGPT drafted and revised the English extension, helped design the analyses, produced and ran Python code, checked results against the supplied archives and publications, and built the LaTeX layout and visualisations. The figures use archived lab data, analytic calculations, rendered robot poses and simulated puck trajectories. No physical air hockey trial was conducted. External models, agent code and literature results are credited separately.

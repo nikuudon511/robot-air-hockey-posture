@@ -1,0 +1,18 @@
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\foreach \sx/\dx/\dy/\heading/\clock/\dist in {0/62.584/46.820/Baseline/282/46.82,5.25/71.964/27.067/106 mm/273/27.07,10.5/62.429/47.200/106 mm with cap/282/47.20}{
+\begin{scope}[xshift=\sx cm]
+\node at (1,1.66){\textbf{\heading}};
+\coordinate (P) at (.020*\dx,-.020*\dy);
+\filldraw[draw=black,line width=.7pt,fill=black!6](0,0) circle (.963);
+\filldraw[draw=black,line width=.7pt,fill=black!22](P) circle (.633);
+\draw[thick](0,0)--(P);
+\draw[densely dashed,thin](0,0)--(2.42,0);
+\draw[densely dashed,thin](P)--(2.42,-.020*\dy);
+\fill (0,0) circle (1.6pt) (P) circle (1.6pt);
+\draw[{Stealth[length=1.1mm]}-{Stealth[length=1.1mm]}](2.32,0)--(2.32,-.020*\dy);
+\node at (1,-2.05){\clock\,ms,\quad\dist\,mm};
+\end{scope}}
+\end{tikzpicture}
+\captionof{figure}{Serve 3 in set C, viewed from above. Each panel centres the mallet (large disc) at first contact. The puck is the smaller disc. The arrow shows the lateral gap between centres. Time is measured from launch.}
+\end{center}

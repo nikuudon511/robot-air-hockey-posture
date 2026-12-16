@@ -1,3 +1,40 @@
-% pdfLaTeX: full English report, including the laboratory pages and revised illustration.
-\def\WithLab{1}
-\input{english}
+\documentclass[12pt,a4paper]{article}
+\pdfminorversion=7
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,graphicx,tabularx,booktabs,caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[margin=22mm,top=21mm,bottom=22mm,footskip=28pt]{geometry}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={MANIP: Manipulator Modeling and Control},pdfauthor={Ryosei FURUMAI},pdfsubject={Laboratory exercises and independent study in robot air hockey},pdflang={en},bookmarksopen=true,bookmarksopenlevel=1}
+\pagestyle{plain}
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=5pt,justification=raggedright,singlelinecheck=false,hypcap=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.1em}
+\renewcommand{\arraystretch}{1.15}
+\raggedbottom
+\graphicspath{{current/}}
+\newcommand{\fig}[3][1]{\par\medskip\begin{minipage}{\linewidth}\centering\includegraphics[width=#1\linewidth]{#2}\captionof{figure}{#3}\end{minipage}\par\smallskip}
+\newenvironment{tbl}[1]{\par\smallskip\begin{minipage}{\linewidth}\centering\captionof{table}{#1}\vspace{5pt}\small}{\end{minipage}\par\smallskip}
+\newcommand{\brief}[1]{\par\smallskip\textbf{#1}\enspace}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+\newcommand{\tr}{^{\mathrm T}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\code}[1]{\textit{#1}}
+\newcommand{\parthead}[2]{\par\phantomsection\addcontentsline{toc}{part}{#1. #2}{\Large\bfseries #1\quad #2\par}\smallskip}
+\newcommand{\pagehead}[1]{\clearpage\section{#1}}
+\begin{document}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\input{lab}
+\clearpage
+\input{study}
+\input{discussion}
+\clearpage
+\input{refs}
+\end{document}
